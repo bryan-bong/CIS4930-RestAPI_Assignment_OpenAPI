@@ -1,0 +1,114 @@
+openapi: 3.0.4
+info:
+  title: Ticket Payment API
+  description: 
+  # API that handles payment processing of a movie ticket purchase at a theater's website. Will send purchase and payment
+  # information to the server and return order information back to the website.
+  version: 0.1.9
+
+servers:
+  - url: http://api.coolcinema-payment.com/v1
+    description: Main (production) server
+  - url: http://staging-coolcinema-payment-api.example.com
+    description: Internal staging server for testing
+
+paths:
+  /payments:
+    get:
+      summary: Retrieve Order Details
+      description: Returns a particular ticket order that was already made based on the order number.
+      parameters:
+        - name: orderNumber
+          in: path
+          description: Number assigned to a past movie ticket booking.
+          required: true
+          schema:
+            type: number
+      responses:
+        "200": # status code OK
+          description: JSON container with order information.
+          requestBody:
+            content:
+              application/json:
+                schema:
+                  type: object
+                  properties:
+                    creditCardInfo:
+                      type: object
+                      properties:
+                        bank: string
+                        cardNumber: number
+                        name: string
+                        expiration: string
+                        cvv: number
+                      description: Credit card information for payment.
+                    amount:
+                      type: number
+                      format: float
+                      description: Balance due.
+                    BankAccountNumber:
+                      type: number
+                      description: User's bank account number
+        "404": # status code NOT FOUND
+          description: Order not found.
+
+    post:
+      summary: Send Payment Details - Makes a ticket payment.
+      description: Sends user payment information and processes the transaction with the movie server and bank.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                creditCardInfo:
+                  type: object
+                  properties:
+                    bank: string
+                    cardNumber: number
+                    name: string
+                    expiration: string
+                    cvv: number
+                  description: Credit card information for payment.
+                amount:
+                  type: number
+                  format: float
+                  description: Balance due.
+                BankAccountNumber:
+                  type: number
+                  description: User's bank account number
+      responses:
+        "200": # status code: OK
+          description: Payment Status Update -> Payment succesful.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orderNumber:
+                    type: number
+                    description: Order number for the transaction. Unique identifier.
+                  amountPaid:
+                    type: number
+                    format: float
+                    description: Amount paid by the user.
+        "402": # status code: Payment Required
+          description: Payment failed.
+    
+    delete:
+      summary: Deletes a particular order.
+      description: Deletes a past order according to its orderNumber.
+      parameters:
+        - name: orderNumber
+          in: path
+          description: Number assigned to a past movie ticket booking.
+          required: true
+          schema:
+            type: number
+      responses:
+        "200": # Status Code: OK
+          description: Order deleted.
+        "404": # Status Code: Not Found
+          description: Order not found.
+        "403": # Status Code: Forbidden
+          description: Order cannot be deleted.
